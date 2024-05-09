@@ -1,31 +1,12 @@
-import {
-  getThing,
-  setThing,
-  Thing,
-  ThingPersisted,
-} from "@inrupt/solid-client";
-import { useCallback } from "react";
+import { getThing, ThingPersisted } from "@inrupt/solid-client";
 import { useSessionInfo } from "./sessionInfo";
 import { useProfileDoc } from "./profileDoc";
 
 export function useProfile(): {
   data: ThingPersisted;
-  save: (profile: Thing) => void;
 } | null {
   const sessionInfo = useSessionInfo();
   const profileDoc = useProfileDoc();
-
-  const update = useCallback(
-    (profile: Thing) => {
-      if (!profileDoc?.data) {
-        return;
-      }
-
-      const updatedProfileDoc = setThing(profileDoc.data, profile);
-      profileDoc.save(updatedProfileDoc);
-    },
-    [profileDoc],
-  );
 
   if (!profileDoc?.data || typeof sessionInfo?.webId === "undefined") {
     return null;
@@ -38,6 +19,5 @@ export function useProfile(): {
 
   return {
     data: profile,
-    save: update,
   };
 }
