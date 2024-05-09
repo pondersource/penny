@@ -145,6 +145,9 @@ thing-collapse-tooltip = Collapse this Thing
 thing-expand-label = Expand
 thing-expand-tooltip = Expand this Thing
 
+# This labels a list of rdfs:seeAlso URLs below a Thing:
+thing-see-also-heading = Also see:
+
 wac-control-title = Access Control for:
 # When someone adds a new (but still empty) Thing,
 # a notification will be shown on top that will allow

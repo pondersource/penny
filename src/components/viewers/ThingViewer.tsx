@@ -19,6 +19,7 @@ import { HasAccess } from "../HasAccess";
 import { LoadedCachedDataset } from "../../hooks/dataset";
 import { useMediaQuery } from "../../hooks/mediaQuery";
 import { useL10n } from "../../hooks/l10n";
+import { SeeAlso } from "./things/SeeAlso";
 
 interface Props {
   dataset: LoadedCachedDataset;
@@ -166,7 +167,7 @@ export const ThingViewer: FC<Props> = (props) => {
 
   return (
     <div
-      className="relative rounded-xl rounded-t-2xl bg-gray-50 pb-5 target:outline target:outline-4 target:outline-gray-700"
+      className="relative rounded-xl rounded-t-2xl bg-gray-50 target:outline target:outline-4 target:outline-gray-700"
       id={encodeURIComponent(asUrl(props.thing))}
     >
       <h3 className="flex items-center break-words rounded-t-xl bg-gray-700 p-5 text-lg font-bold text-white md:text-xl lg:text-2xl">
@@ -213,15 +214,18 @@ export const ThingViewer: FC<Props> = (props) => {
             thing={props.thing}
             onUpdate={props.onUpdate}
           />
-          <div
-            className="px-5 pt-5"
-            style={{ contain: "content", contentVisibility: "auto" }}
-          >
-            {viewers}
+          <div className="py-5">
+            <div
+              className="px-5"
+              style={{ contain: "content", contentVisibility: "auto" }}
+            >
+              {viewers}
+            </div>
+            <HasAccess access={["append"]} resource={props.dataset.data}>
+              <PredicateAdder {...props} />
+            </HasAccess>
           </div>
-          <HasAccess access={["append"]} resource={props.dataset.data}>
-            <PredicateAdder {...props} />
-          </HasAccess>
+          <SeeAlso thing={props.thing} />
         </div>
         <HasAccess access={["write"]} resource={props.dataset.data}>
           {deletionButton}

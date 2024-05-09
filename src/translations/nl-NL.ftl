@@ -142,6 +142,9 @@ thing-collapse-tooltip = Dit thing inklappen
 thing-expand-label = Uitklappen
 thing-expand-tooltip = Dit thing uitklappen
 
+# This labels a list of rdfs:seeAlso URLs below a Thing:
+thing-see-also-heading = Zie ook:
+
 wac-control-title = Access Control voor:
 # When someone adds a new (but still empty) Thing,
 # a notification will be shown on top that will allow
