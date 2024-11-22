@@ -68,7 +68,7 @@ const Home: React.FC = () => {
           >
             <h3 className="block py-5 text-lg">Pod(s) of: {webId}</h3>
           </ClientLocalized>
-          <ul className="space-between-5">
+          <ul className="space-y-5">
             {storages.map((storageUrl) => (
               <li key={storageUrl + "_storage"}>
                 <Link
