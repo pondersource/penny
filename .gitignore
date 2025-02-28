@@ -16,6 +16,7 @@
 /e2e/community-solid-server/mock-pod/.meta
 # These get created dynamically by the E2E test:
 /e2e/community-solid-server/mock-pod/del/malicious*.ttl
+/e2e/test-artifacts/
 
 # next.js
 /.next/

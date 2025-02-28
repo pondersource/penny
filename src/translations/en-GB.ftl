@@ -94,6 +94,16 @@ resource-add-name-submit = Save
 resource-add-toast-success = Resource created.
 resource-add-toast-success-view-button = View.
 
+container-download-zip = Download as Zip
+container-download-zip-toast-success = Downloaded {$containerName} as zip.
+container-download-zip-toast-error = Failed to download {$containerName} as zip.
+container-download-zip-modal-heading = Downloading {$containerName}
+container-download-zip-modal-discovered = Found contained items
+container-download-zip-modal-downloaded = Downloaded items
+container-download-zip-modal-excluded = Excluded
+container-download-zip-modal-close = Close
+container-download-zip-modal-cancel = Cancel
+
 file-add-toast-success = {$fileCount ->
   [one] File uploaded.
   *[other] {$fileCount} files uploaded.

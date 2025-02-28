@@ -12,6 +12,7 @@ import { LoggedOut } from "../session/LoggedOut";
 import { getExplorePath } from "../../functions/integrate";
 import { ClientLocalized } from "../ClientLocalized";
 import { LoadedCachedDataset } from "../../hooks/dataset";
+import { ZipRetriever } from "../retrievers/ZipRetriever";
 
 interface Props {
   dataset: LoadedCachedDataset;
@@ -58,7 +59,10 @@ export const ContainerViewer: FC<Props> = (props) => {
           {containedResources}
         </div>
         {emptyWarning}
-        <ResourceAdder container={props.dataset} />
+        <div className="pb-5">
+          <ResourceAdder container={props.dataset} />
+        </div>
+        <ZipRetriever container={props.dataset} />
       </div>
     </>
   );
