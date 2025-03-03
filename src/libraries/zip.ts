@@ -1,41 +1,56 @@
-import { unzip, Unzipped, zip } from "fflate";
+import { AsyncZipDeflate, unzip, Unzipped, Zip } from "fflate";
 import { ExtractedZip, ZipItem, Zipper } from "../typings/zip";
 
-type EmptyObject = { [key: string]: never };
-
 class FFlateZipper implements Zipper {
-  // Using a flat instead of nested object structure to prevent prototype pollution
-  private data: { [path: string]: Uint8Array | EmptyObject } = {};
-  private _cancel: (() => void) | undefined;
+  private zipper = new Zip();
+  private zipChunks: Uint8Array[] = [];
+
+  private promise: Promise<Uint8Array>;
+  private resolve!: (zip: Uint8Array) => void;
+  private reject!: (err: unknown) => void;
+
+  constructor() {
+    this.promise = new Promise((resolve, reject) => {
+      this.resolve = resolve;
+      this.reject = reject;
+    });
+
+    this.zipper.ondata = (err, data, done) => {
+      if (err) {
+        this.reject(err);
+      } else {
+        this.zipChunks.push(data);
+        if (done) {
+          const zip = mergeUint8Arrays(this.zipChunks);
+          this.resolve(zip);
+        }
+      }
+    };
+  }
 
   addFolder(path: string[]): void {
-    this.data[path.join("/")] = {};
+    const folder = new AsyncZipDeflate(path.join("/") + "/");
+    this.zipper.add(folder);
+    folder.push(new Uint8Array(), true);
   }
 
   addFile(parent: string[], name: string, content: Uint8Array): void {
-    let parentPath = parent.length ? parent.join("/") + "/" : "";
-    this.data[parentPath + name] = content;
+    const parentPath = parent.length ? parent.join("/") + "/" : "";
+    const path = parentPath + name;
+
+    const file = new AsyncZipDeflate(path);
+    this.zipper.add(file);
+    file.push(content, true);
   }
 
   createZip(): Promise<Uint8Array> {
-    return new Promise((resolve, reject) => {
-      const terminate = zip(this.data, { consume: true }, (err, data) => {
-        this._cancel = undefined;
-        if (err) {
-          reject(err);
-        } else {
-          resolve(data);
-        }
-      });
-      this._cancel = () => {
-        terminate();
-        reject(new Error("Cancelled zip creation."));
-      };
-    });
+    this.zipper.end();
+    return this.promise;
   }
 
   cancel(): void {
-    this._cancel?.();
+    this.zipper.terminate();
+    this.reject(new Error(`Cancelled zip creaction.`));
   }
 }
 
@@ -91,4 +106,17 @@ export const extractZip: (zip: Uint8Array) => Promise<ExtractedZip> = async (
       }
     });
   });
+};
+
+const mergeUint8Arrays = (arrays: Uint8Array[]): Uint8Array => {
+  const size = arrays.reduce((size, arr) => size + arr.length, 0);
+  const result = new Uint8Array(size);
+
+  let offset = 0;
+  for (const arr of arrays) {
+    result.set(arr, offset);
+    offset += arr.length;
+  }
+
+  return result;
 };

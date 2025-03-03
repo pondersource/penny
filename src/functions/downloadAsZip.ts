@@ -1,5 +1,4 @@
 import {
-  getContainedResourceUrlAll,
   getLinkedResourceUrlAll,
   getResourceInfo,
   getSolidDataset,
@@ -11,7 +10,6 @@ import {
 } from "@inrupt/solid-client";
 import { createZipper } from "../libraries/zip";
 import { fetch } from "@inrupt/solid-client-authn-browser";
-import { getResourceInfoWithAccessDatasets } from "@inrupt/solid-client/dist/acp/acp";
 import { getContainedChildrenUrls } from "./getContainedChildrenUrls";
 
 type DownloadAsZipOptions = {
@@ -43,8 +41,8 @@ export async function downloadAsZip(
 
   options.abortSignal?.throwIfAborted();
 
-  await Promise.all(
-    allResources.map(async (url) => {
+  const tasks = allResources.map((url) => {
+    return async () => {
       try {
         const relativePath = url.substring(root.length);
         const segments = relativePath.split("/").filter((s) => s !== "");
@@ -64,18 +62,23 @@ export async function downloadAsZip(
             );
           }
           const content = new Uint8Array(await fileResponse.arrayBuffer());
+          const bytes = content.byteLength;
           zipper.addFile(
             segments.slice(0, -1),
             segments[segments.length - 1],
             content,
           );
-          options.onItemDownloaded?.(url, { bytes: content.byteLength });
+          options.onItemDownloaded?.(url, { bytes });
         }
       } catch (e) {
         options.onItemDowlnoadError?.(url, e);
       }
-    }),
-  );
+    };
+  });
+  // Download at most 5 files at the same time
+  // to (1) not overload the pod with hundreds simultaneous requests
+  // and (2) reduce memory usage
+  await executeTasksConcurrently(tasks, 5);
 
   options.abortSignal?.throwIfAborted();
 
@@ -128,3 +131,32 @@ async function recursiveDiscover(
 const createAbortableFetch: (signal?: AbortSignal) => typeof fetch =
   (signal) => (input, init) =>
     fetch(input, { ...init, signal });
+
+type Task<T> = () => Promise<T>;
+
+/**
+ * Execute a limited amount of tasks concurrently
+ * @param tasks The tasks to execute
+ * @param size The number of tasks to execute concurrently
+ */
+const executeTasksConcurrently = async <T>(
+  tasks: Task<T>[],
+  maxConcurrentTasks: number,
+) => {
+  const queue = [...tasks];
+  const getNextTask = () => queue.shift();
+
+  const executors = Array.from({ length: maxConcurrentTasks }, () =>
+    executor(getNextTask),
+  );
+  await Promise.all(executors);
+};
+
+// Execute tasks until getTask returns undefined
+const executor = async <T>(getTask: () => Task<T> | undefined) => {
+  let task = getTask();
+  while (task) {
+    await task();
+    task = getTask();
+  }
+};

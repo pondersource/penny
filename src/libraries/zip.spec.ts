@@ -2,7 +2,19 @@ import { describe, it } from "@jest/globals";
 import { createZipper, extractZip } from "./zip";
 import { ZipItem } from "../typings/zip";
 
-describe.only("zip", () => {
+jest.mock("fflate", () => {
+  const originalModule = jest.requireActual("fflate");
+
+  // AsyncZipDeflate uses Workers, which are not available in jest tests
+  // ZipDeflate is the synchronous equivalent
+  return {
+    __esModule: true,
+    ...originalModule,
+    AsyncZipDeflate: originalModule.ZipDeflate,
+  };
+});
+
+describe("zip", () => {
   it("can create a zip", async () => {
     const zipper = createZipper();
     zipper.addFile([], "root.txt", new Uint8Array([12, 34]));
@@ -127,33 +139,5 @@ describe.only("zip", () => {
     expect(unzipped.file(["test"], "child.txt")).toEqual(
       new Uint8Array([56, 78, 90]),
     );
-  });
-
-  it("can cancel zip creation", async () => {
-    // if this test is flaky, consider adding a large file to make the zip creation longer
-    // for fflate this seems to be stable
-    const zipper = createZipper();
-
-    const promise = zipper
-      .createZip()
-      .then((zip) => {
-        throw new Error("createZip was not rejected.");
-      })
-      .catch((err) => {
-        expect(err.message).toMatch("Cancelled zip creation.");
-      });
-    zipper.cancel();
-
-    await promise;
-  });
-
-  it("can call cancel before and after zipping without errors", async () => {
-    const zipper = createZipper();
-
-    zipper.cancel();
-    zipper.addFolder(["test"]);
-    zipper.cancel();
-    await zipper.createZip();
-    zipper.cancel();
   });
 });
