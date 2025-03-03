@@ -14,11 +14,12 @@ import { useProfile } from "../hooks/profile";
 import { LoggedOut } from "../components/session/LoggedOut";
 import { LoggedIn } from "../components/session/LoggedIn";
 import { ClientLocalized } from "../components/ClientLocalized";
-import { useRoot } from "../hooks/root";
 import { useL10n } from "../hooks/l10n";
+import { useStorages } from "../hooks/storages";
 
 const Home: React.FC = () => {
   const profile = useProfile();
+  const storages = useStorages();
   const l10n = useL10n();
 
   const name = profile
@@ -27,28 +28,6 @@ const Home: React.FC = () => {
       asUrl(profile.data)
     : null;
   const webId = profile ? asUrl(profile.data) : "";
-
-  const storages = profile
-    ? Array.from(
-        new Set(
-          getUrlAll(profile.data, space.storage).concat(
-            getUrlAll(profile.data, solid.account),
-          ),
-        ),
-      )
-    : [];
-
-  // If we could not find a `space.storage` in the user's profile (such as on
-  // CSS:
-  // https://github.com/CommunitySolidServer/CommunitySolidServer/issues/910),
-  // try traversing up from the WebID to find a Container that advertises itself
-  // as a `space.storage`:
-  const webIdRoot = useRoot(
-    webId.length > 0 && storages.length === 0 ? webId : null,
-  );
-  if (typeof webIdRoot === "string") {
-    storages.push(webIdRoot);
-  }
 
   return (
     <Layout>

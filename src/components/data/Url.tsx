@@ -1,9 +1,8 @@
-import { getUrlAll, UrlString } from "@inrupt/solid-client";
-import { space } from "rdf-namespaces";
+import { UrlString } from "@inrupt/solid-client";
 import { FC } from "react";
 import Link from "next/link";
-import { useProfile } from "../../hooks/profile";
 import { getExplorePath } from "../../functions/integrate";
+import { useStorages } from "../../hooks/storages";
 
 interface Props {
   url: UrlString;
@@ -16,17 +15,13 @@ interface Props {
 }
 
 export const Url: FC<Props> = (props) => {
-  const profile = useProfile();
-
-  const browsableOrigins = profile
-    ? getUrlAll(profile.data, space.storage)
-    : [];
+  const storages = useStorages();
 
   if (props.sourceUrl) {
-    browsableOrigins.push(new URL(props.sourceUrl).origin + "/");
+    storages.push(new URL(props.sourceUrl).origin + "/");
   }
 
-  const matchingOrigin = browsableOrigins.find(
+  const matchingOrigin = storages.find(
     (storageUrl) => props.url.substring(0, storageUrl.length) === storageUrl,
   );
 
