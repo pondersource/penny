@@ -53,14 +53,14 @@ export const ZipDownloadModal = (props: Props) => {
         {l10n.getString("container-download-zip-modal-discovered")}:{" "}
         {props.discoveredItems}
       </p>
-      {props.downloadedItems && (
+      {props.downloadedItems > 0 && (
         <p>
           {l10n.getString("container-download-zip-modal-downloaded")}:{" "}
           {props.downloadedItems} ({formatBytes(props.downloadedBytes)})
         </p>
       )}
 
-      {props.failedDownloads.length && (
+      {props.failedDownloads.length > 0 && (
         <>
           <h3 className="py-2 text-xl text-red-700">
             {l10n.getString("container-download-zip-modal-excluded")} (
@@ -81,7 +81,7 @@ export const ZipDownloadModal = (props: Props) => {
           value={l10n.getString(
             props.done
               ? "container-download-zip-modal-close"
-              : "container-download-zip-modal-close",
+              : "container-download-zip-modal-cancel",
           )}
           className="float-right p-2"
           onClick={props.onCancel}

@@ -1,4 +1,4 @@
-import { FC, useState } from "react";
+import { FC, useEffect, useState } from "react";
 import { MdDownload } from "react-icons/md";
 import { getSourceUrl, UrlString } from "@inrupt/solid-client";
 import { LoadedCachedDataset } from "../../hooks/dataset";
@@ -18,7 +18,7 @@ interface Props {
  */
 export const ZipRetriever: FC<Props> = (props) => {
   const l10n = useL10n();
-  const [isDownloading, setIsDownloading] = useState(false);
+  const [inProgress, setInProgress] = useState(false);
   const [discoveredItems, setDiscoveredItems] = useState<number>(0);
   const [downloadedItems, setDownloadedItems] = useState<number>(0);
   const [downloadedBytes, setDownloadedBytes] = useState<number>(0);
@@ -32,10 +32,10 @@ export const ZipRetriever: FC<Props> = (props) => {
   const container = getSourceUrl(props.container.data);
   const containerName = container.split("/").slice(-2)[0];
 
-  const modalIsOpen = isDownloading || failedDownloads.length > 0;
+  const modalIsOpen = inProgress || failedDownloads.length > 0;
 
   const download = async () => {
-    setIsDownloading(true);
+    setInProgress(true);
 
     // allow user cancellation
     const abortController = new AbortController();
@@ -78,7 +78,7 @@ export const ZipRetriever: FC<Props> = (props) => {
         }),
         { type: "info" },
       );
-      reset();
+      setInProgress(false);
     } catch (err) {
       console.error("Zipping stopped", err);
       if (abortSignal.aborted) {
@@ -94,8 +94,14 @@ export const ZipRetriever: FC<Props> = (props) => {
     }
   };
 
+  useEffect(() => {
+    if (!inProgress && !failedDownloads.length) {
+      reset();
+    }
+  }, [inProgress]);
+
   const reset = () => {
-    setIsDownloading(false);
+    setInProgress(false);
     setDiscoveredItems(0);
     setDownloadedItems(0);
     setDownloadedBytes(0);
@@ -125,7 +131,7 @@ export const ZipRetriever: FC<Props> = (props) => {
       </div>
       <ZipDownloadModal
         isOpen={modalIsOpen}
-        done={!isDownloading}
+        done={!inProgress}
         onCancel={cancel}
         containerName={containerName}
         discoveredItems={discoveredItems}
