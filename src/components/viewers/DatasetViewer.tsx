@@ -17,12 +17,11 @@ import { fetch } from "@inrupt/solid-client-authn-browser";
 import React, {
   FC,
   MouseEventHandler,
-  ReactText,
   useEffect,
   useRef,
   useState,
 } from "react";
-import { toast } from "react-toastify";
+import { Id, toast } from "react-toastify";
 import { VscCode, VscTrash } from "react-icons/vsc";
 import { ThingAdder } from "../adders/ThingAdder";
 import { ThingViewer } from "./ThingViewer";
@@ -50,7 +49,7 @@ export const DatasetViewer: FC<Props> = (props) => {
     getThingSorter(props.dataset.data),
   ) as ThingPersisted[];
   const [isRequestingDeletion, setIsRequestingDeletion] = useState(false);
-  const deletionToast = useRef<ReactText | null>(null);
+  const deletionToast = useRef<Id | null>(null);
   const [collapsedThings, setCollapsedThings] = useState<string[]>(
     getContainedResourceUrlAll(props.dataset.data),
   );
