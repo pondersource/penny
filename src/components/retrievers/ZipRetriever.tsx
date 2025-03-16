@@ -1,9 +1,8 @@
 import { FC, useEffect, useState } from "react";
 import { MdDownload } from "react-icons/md";
-import { getSourceUrl, UrlString } from "@inrupt/solid-client";
+import { FetchError, getSourceUrl, isContainer } from "@inrupt/solid-client";
 import { LoadedCachedDataset } from "../../hooks/dataset";
 import { useL10n } from "../../hooks/l10n";
-import { ClientLocalized } from "../ClientLocalized";
 import { downloadAsZip } from "../../functions/downloadAsZip";
 import { ZipDownloadModal } from "./ZipDownloadModal";
 import { toast } from "react-toastify";
@@ -18,36 +17,42 @@ interface Props {
  */
 export const ZipRetriever: FC<Props> = (props) => {
   const l10n = useL10n();
-  const [inProgress, setInProgress] = useState(false);
   const [discoveredItems, setDiscoveredItems] = useState<number>(0);
   const [downloadedItems, setDownloadedItems] = useState<number>(0);
   const [downloadedBytes, setDownloadedBytes] = useState<number>(0);
   const [failedDownloads, setFailedDownloads] = useState<
-    { name: string; reason: string }[]
+    { name: string; error?: FetchError }[]
   >([]);
   const [cancelDownload, setCancelDownload] = useState<null | (() => void)>(
     null,
   );
+  const [zippedContainer, setZippedContainer] = useState<Uint8Array | null>(
+    null,
+  );
 
-  const container = getSourceUrl(props.container.data);
-  const containerName = container.split("/").slice(-2)[0];
+  const containerPath = getSourceUrl(props.container.data);
+  const containerName = containerPath.split("/").slice(-2)[0];
 
+  const inProgress = cancelDownload !== null;
   const modalIsOpen = inProgress || failedDownloads.length > 0;
 
   const download = async () => {
-    setInProgress(true);
-
     // allow user cancellation
     const abortController = new AbortController();
     const abortSignal = abortController.signal;
-    setCancelDownload(
-      (_prev) => () => abortController.abort("Zipping has been cancelled."),
-    );
+    setCancelDownload((prev) => {
+      prev?.();
+      return () => abortController.abort("Zipping has been cancelled.");
+    });
 
     try {
       const zip = await downloadAsZip(props.container.data, {
-        onItemDiscovered: () => setDiscoveredItems((prev) => prev + 1),
-        onItemDownloaded: (_, { bytes }) => {
+        onItemDiscovered: (url) => {
+          if (!isContainer(url)) {
+            setDiscoveredItems((prev) => prev + 1);
+          }
+        },
+        onItemDownloaded: (url, { bytes }) => {
           setDownloadedItems((prev) => prev + 1);
           setDownloadedBytes((prev) => prev + bytes);
         },
@@ -56,36 +61,29 @@ export const ZipRetriever: FC<Props> = (props) => {
             ...prev,
             {
               name: url,
-              reason: error instanceof Error ? error.message : String(error),
+              error: error instanceof FetchError ? error : undefined,
             },
           ]),
-        onItemDowlnoadError: (url, error) =>
-          setFailedDownloads((prev) => [
-            ...prev,
-            {
-              name: url,
-              reason: error instanceof Error ? error.message : String(error),
-            },
-          ]),
+        onItemDownloadError: (url, error) =>
+          setFailedDownloads((prev) => {
+            return [
+              ...prev,
+              {
+                name: url,
+                error: error instanceof FetchError ? error : undefined,
+              },
+            ];
+          }),
         abortSignal,
       });
-
-      downloadBlob(zip, containerName + ".zip", "application/zip");
-
-      toast(
-        l10n.getString("container-download-zip-toast-success", {
-          containerName,
-        }),
-        { type: "info" },
-      );
-      setInProgress(false);
+      setZippedContainer(zip);
     } catch (err) {
       console.error("Zipping stopped", err);
       if (abortSignal.aborted) {
         reset();
       } else {
         toast(
-          l10n.getString("container-download-zip-toast-error", {
+          l10n.getString("container-download-zip-toast-error-unkown", {
             containerName,
           }),
           { type: "error" },
@@ -95,18 +93,18 @@ export const ZipRetriever: FC<Props> = (props) => {
   };
 
   useEffect(() => {
-    if (!inProgress && !failedDownloads.length) {
+    if (!inProgress && failedDownloads.length === 0) {
       reset();
     }
-  }, [inProgress]);
+  }, [failedDownloads.length, inProgress]);
 
   const reset = () => {
-    setInProgress(false);
     setDiscoveredItems(0);
     setDownloadedItems(0);
     setDownloadedBytes(0);
     setFailedDownloads([]);
     setCancelDownload(null);
+    setZippedContainer(null);
   };
   const cancel = () => {
     cancelDownload?.();
@@ -115,29 +113,29 @@ export const ZipRetriever: FC<Props> = (props) => {
 
   return (
     <>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <button
-          className="flex items-center space-x-2 rounded border-4 border-dashed border-gray-200 p-5 text-gray-500 hover:border-gray-900 hover:bg-gray-100 hover:text-gray-900 focus:border-gray-900 focus:text-gray-900 focus:outline-none"
-          onClick={(e) => {
-            e.preventDefault();
-            download();
-          }}
-        >
-          <MdDownload aria-hidden="true" className="text-3xl" />
-          <ClientLocalized id="container-download-zip">
-            <span>Download as Zip</span>
-          </ClientLocalized>
-        </button>
-      </div>
+      <button
+        className="flex items-center rounded p-2 text-gray-700 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-gray-700"
+        title={l10n.getString("container-download-zip-tooltip")}
+        onClick={(e) => {
+          e.preventDefault();
+          download();
+        }}
+      >
+        <MdDownload
+          aria-label={l10n.getString("container-download-zip-label")}
+          className="text-2xl"
+        />
+      </button>
       <ZipDownloadModal
         isOpen={modalIsOpen}
         done={!inProgress}
         onCancel={cancel}
-        containerName={containerName}
+        containerPath={containerPath}
         discoveredItems={discoveredItems}
         downloadedItems={downloadedItems}
         downloadedBytes={downloadedBytes}
         failedDownloads={failedDownloads}
+        zippedContainer={zippedContainer}
       />
     </>
   );

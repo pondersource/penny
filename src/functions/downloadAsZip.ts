@@ -1,4 +1,5 @@
 import {
+  FetchError,
   getLinkedResourceUrlAll,
   getResourceInfo,
   getSolidDataset,
@@ -16,7 +17,7 @@ type DownloadAsZipOptions = {
   onItemDiscovered?: (url: UrlString) => void;
   onItemDiscoveryError?: (url: UrlString, error: unknown) => void;
   onItemDownloaded?: (url: UrlString, stats: { bytes: number }) => void;
-  onItemDowlnoadError?: (url: UrlString, error: unknown) => void;
+  onItemDownloadError?: (url: UrlString, error: unknown) => void;
   // can be used to stop the zip download and immediately throw an error instead
   abortSignal?: AbortSignal;
 };
@@ -36,7 +37,7 @@ export async function downloadAsZip(
     },
     onError: (url, error) => options.onItemDiscoveryError?.(url, error),
     abortSignal: options.abortSignal,
-    links: ["acl", "describedby"],
+    root: root,
   });
 
   options.abortSignal?.throwIfAborted();
@@ -48,7 +49,6 @@ export async function downloadAsZip(
         const segments = relativePath.split("/").filter((s) => s !== "");
         if (relativePath.endsWith("/")) {
           zipper.addFolder(segments);
-          options.onItemDownloaded?.(url, { bytes: 0 });
         } else {
           const fileResponse = await fetch(url, {
             signal: options.abortSignal,
@@ -71,7 +71,7 @@ export async function downloadAsZip(
           options.onItemDownloaded?.(url, { bytes });
         }
       } catch (e) {
-        options.onItemDowlnoadError?.(url, e);
+        options.onItemDownloadError?.(url, e);
       }
     };
   });
@@ -89,9 +89,9 @@ export async function downloadAsZip(
 
 type RecursiveDiscoverOptions = {
   onDiscovery: (url: UrlString) => void;
-  onError?: (url: UrlString, error: unknown) => void;
+  onError?: (url: UrlString, error: FetchError | unknown) => void;
   abortSignal?: AbortSignal;
-  links: string[];
+  root: UrlString;
 };
 
 async function recursiveDiscover(
@@ -99,18 +99,31 @@ async function recursiveDiscover(
   options: RecursiveDiscoverOptions,
 ) {
   const containedResourceUrls = getContainedChildrenUrls(dataset);
-  const fetchOptions = { fetch: createAbortableFetch(options.abortSignal) };
+  const abortableFetch = createAbortableFetch(options.abortSignal);
+  const fetchOptions = { fetch: abortableFetch };
 
   for (const resourceUrl of containedResourceUrls) {
     try {
       const resourceInfo = await getResourceInfo(resourceUrl, fetchOptions);
       options.onDiscovery(resourceUrl);
 
-      for (const [linkType, values] of Object.entries(
+      for (const [linkType, targets] of Object.entries(
         getLinkedResourceUrlAll(resourceInfo),
       )) {
-        if (options.links.includes(linkType)) {
-          options.onDiscovery(values[0]);
+        const containedLinkedResourceUrls = targets.filter((target) =>
+          target.startsWith(options.root),
+        );
+        for (const linkedResourceUrl of containedLinkedResourceUrls) {
+          if (linkType === "acl") {
+            // Under WAC, a Resource can point to ACL files that do not exist
+            const aclResponse = await abortableFetch(linkedResourceUrl, {
+              method: "HEAD",
+            });
+            if (aclResponse.status === 404) {
+              continue;
+            }
+          }
+          options.onDiscovery(linkedResourceUrl);
         }
       }
 

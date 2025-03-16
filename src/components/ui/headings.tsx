@@ -10,12 +10,18 @@ export const PageTitle: FC<HTMLAttributes<HTMLHeadingElement>> = (props) => {
   );
 };
 
-export const SectionHeading = (props: { children: ReactNode }) => {
+export const SectionHeading = (props: {
+  children: ReactNode;
+  action?: ReactNode;
+}) => {
   return (
     <div className="pb-5">
-      <h3 className="w-3/4 border-b-4 border-gray-700 pt-5 text-2xl font-bold">
-        {props.children}
-      </h3>
+      <div className="flex items-center justify-between pt-5">
+        <h3 className="w-3/4 border-b-4 border-gray-700 text-2xl font-bold">
+          {props.children}
+        </h3>
+        {props.action ?? null}
+      </div>
     </div>
   );
 };

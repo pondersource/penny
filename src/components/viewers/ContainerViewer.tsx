@@ -10,15 +10,16 @@ import { SectionHeading } from "../ui/headings";
 import { ResourceAdder } from "../adders/ResourceAdder";
 import { LoggedOut } from "../session/LoggedOut";
 import { getExplorePath } from "../../functions/integrate";
-import { ClientLocalized } from "../ClientLocalized";
 import { LoadedCachedDataset } from "../../hooks/dataset";
 import { ZipRetriever } from "../retrievers/ZipRetriever";
+import { useL10n } from "../../hooks/l10n";
 
 interface Props {
   dataset: LoadedCachedDataset;
 }
 
 export const ContainerViewer: FC<Props> = (props) => {
+  const l10n = useL10n();
   let containedResources = getContainedResourceUrlAll(props.dataset.data)
     .sort(compareResourceUrls)
     .map((resourceUrl) => {
@@ -41,19 +42,17 @@ export const ContainerViewer: FC<Props> = (props) => {
   const emptyWarning =
     containedResources.length === 0 ? (
       <LoggedOut>
-        <ClientLocalized id="container-empty">
-          <div className="rounded bg-yellow-200 p-5">
-            This container is empty.
-          </div>
-        </ClientLocalized>
+        <div className="rounded bg-yellow-200 p-5">
+          {l10n.getString("container-empty")}
+        </div>
       </LoggedOut>
     ) : null;
 
   return (
     <>
-      <ClientLocalized id="container-children-heading">
-        <SectionHeading>Contained Resources</SectionHeading>
-      </ClientLocalized>
+      <SectionHeading action={<ZipRetriever container={props.dataset} />}>
+        {l10n.getString("container-children-heading")}
+      </SectionHeading>
       <div className="pb-10">
         <div className="grid gap-5 pb-5 sm:grid-cols-2">
           {containedResources}
@@ -62,7 +61,6 @@ export const ContainerViewer: FC<Props> = (props) => {
         <div className="pb-5">
           <ResourceAdder container={props.dataset} />
         </div>
-        <ZipRetriever container={props.dataset} />
       </div>
     </>
   );

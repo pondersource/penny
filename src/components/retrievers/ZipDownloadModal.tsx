@@ -1,30 +1,33 @@
-import { FormEventHandler, useState } from "react";
 import Modal from "react-modal";
-import { MdClose } from "react-icons/md";
+import { MdClose, MdDownload } from "react-icons/md";
+import { FetchError, UrlString } from "@inrupt/solid-client";
 import { Button } from "../ui/forms";
 import { useL10n } from "../../hooks/l10n";
+import { ProgressBar } from "../ui/ProgressBar";
 
 interface Props {
   isOpen: boolean;
   done: boolean;
   onCancel: () => void;
-  containerName: string;
+  containerPath: UrlString;
   discoveredItems: number;
   downloadedItems: number;
   downloadedBytes: number;
-  failedDownloads: { name: string; reason: string }[];
+  failedDownloads: { name: string; error?: FetchError }[];
+  zippedContainer: Uint8Array | null;
 }
 
 // Display zip download state and allow cancelling
 export const ZipDownloadModal = (props: Props) => {
   const l10n = useL10n();
+  const containerName = props.containerPath.split("/").slice(-2)[0];
 
   return (
     <Modal
       isOpen={props.isOpen}
       onRequestClose={props.onCancel}
       contentLabel={l10n.getString("container-download-zip-modal-heading", {
-        containerName: props.containerName,
+        containerName: containerName,
       })}
       overlayClassName={{
         base: "transition-opacity duration-150 motion-safe:opacity-0 bg-opacity-90 bg-gray-900 p-5 md:py-20 md:px-40 lg:px-60 xl:px-96 fixed top-0 left-0 right-0 bottom-0 overscroll-contain",
@@ -46,57 +49,82 @@ export const ZipDownloadModal = (props: Props) => {
       </div>
       <h2 className="pb-2 text-2xl">
         {l10n.getString("container-download-zip-modal-heading", {
-          containerName: props.containerName,
+          containerName: containerName,
         })}
       </h2>
-      <p>
-        {l10n.getString("container-download-zip-modal-discovered")}:{" "}
-        {props.discoveredItems}
-      </p>
-      {props.downloadedItems > 0 && (
-        <p>
-          {l10n.getString("container-download-zip-modal-downloaded")}:{" "}
-          {props.downloadedItems} ({formatBytes(props.downloadedBytes)})
-        </p>
-      )}
+      <div className="flex flex-col gap-3">
+        {props.zippedContainer !== null ? (
+          <div className="flex justify-center p-5">
+            <a
+              className="flex flex-col items-center rounded px-10 py-5 text-center text-2xl hover:bg-gray-700 hover:text-white hover:underline"
+              href={URL.createObjectURL(
+                new Blob([props.zippedContainer], { type: "application/zip" }),
+              )}
+              download={containerName + ".zip"}
+            >
+              <MdDownload className="text-9xl" aria-hidden />
+              {l10n.getString("container-download-zip-modal-save-label", {
+                containerName: containerName + ".zip",
+              })}
+            </a>
+          </div>
+        ) : props.downloadedItems === 0 ? (
+          <>
+            <ProgressBar
+              label={l10n.getString(
+                "container-download-zip-modal-progress-discovering",
+                { discoveredItems: props.discoveredItems },
+              )}
+            />
+          </>
+        ) : (
+          <>
+            <ProgressBar
+              label={l10n.getString(
+                "container-download-zip-modal-progress-zipping",
+                {
+                  downloadedItems: props.downloadedItems,
+                  total: props.discoveredItems,
+                },
+              )}
+              maxValue={props.discoveredItems}
+              value={props.downloadedItems}
+            />
+          </>
+        )}
 
-      {props.failedDownloads.length > 0 && (
-        <>
-          <h3 className="py-2 text-xl text-red-700">
-            {l10n.getString("container-download-zip-modal-excluded")} (
-            {props.failedDownloads.length})
-          </h3>
-
-          <ul className="max-h-48 list-disc overflow-y-scroll pl-4">
-            {props.failedDownloads.map(({ name, reason }) => (
-              <li key={name}>
-                {name}: {reason}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <div className="py-5">
-        <Button
-          value={l10n.getString(
-            props.done
-              ? "container-download-zip-modal-close"
-              : "container-download-zip-modal-cancel",
-          )}
-          className="float-right p-2"
-          onClick={props.onCancel}
-        />
+        {props.failedDownloads.length > 0 && (
+          <details className="p-2">
+            <summary tabIndex={0} className="-ml-2 mb-1 rounded p-2 text-xl">
+              {l10n.getString("container-download-zip-modal-skipped-heading", {
+                count: props.failedDownloads.length,
+              })}
+            </summary>
+            <ul className="max-h-48 list-disc overflow-y-scroll pl-4">
+              {props.failedDownloads.map(({ name, error }) => {
+                const reason =
+                  error?.statusCode === 404
+                    ? l10n.getString(
+                        "container-download-zip-modal-skipped-reason-not-found",
+                      )
+                    : error?.statusCode === 403
+                    ? l10n.getString(
+                        "container-download-zip-modal-skipped-reason-inaccessible",
+                      )
+                    : null;
+                return (
+                  <li key={name + error?.statusCode + error?.message}>
+                    <span className="font-mono">
+                      {name.substring(props.containerPath.length)}
+                    </span>
+                    {reason !== null ? <> ({reason})</> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        )}
       </div>
     </Modal>
   );
-};
-
-const formatBytes = (bytes: number) => {
-  const units = ["bytes", "KB", "MB", "GB"];
-  let unitIndex = 0;
-  while (bytes >= 1000 && unitIndex < units.length - 1) {
-    bytes /= 1000;
-    unitIndex += 1;
-  }
-  return `${bytes.toFixed(1)} ${units[unitIndex]}`;
 };
