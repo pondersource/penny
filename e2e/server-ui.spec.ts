@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { strToU8, unzip, Unzipped } from "fflate";
+import { readFile, writeFile } from "node:fs/promises";
+import path, { resolve } from "node:path";
 
 test("browsing a Resource", async ({ page }) => {
   await page.goto("/container/malicious.ttl");
@@ -14,7 +15,7 @@ test("browsing a Resource", async ({ page }) => {
 
   const locationBar = await headings.nth(1);
   await expect(locationBar).toContainText(
-    "localhost:3000/container/malicious.ttl"
+    "localhost:3000/container/malicious.ttl",
   );
 
   const thingsHeading = await headings.nth(2);
@@ -48,7 +49,7 @@ test("deleting a Resource that pretends to contain another Resource", async ({
     await writeFile(
       resolve(
         __dirname,
-        `./community-solid-server/mock-pod/del/malicious${random}.ttl`
+        `./community-solid-server/mock-pod/del/malicious${random}.ttl`,
       ),
       `
       @prefix ldp: <http://www.w3.org/ns/ldp#>.
@@ -56,7 +57,7 @@ test("deleting a Resource that pretends to contain another Resource", async ({
       me:
           a ldp:BasicContainer, ldp:Container;
           ldp:contains <./dont-delete-me.ttl>.
-      `
+      `,
     );
     return `malicious${random}.ttl`;
   }
@@ -79,4 +80,55 @@ test("deleting a Resource that pretends to contain another Resource", async ({
   // reoccur:
   const emptyResourceNotice = await page.getByText("This resource is empty.");
   await expect(emptyResourceNotice).toBeVisible();
+});
+
+test("zipping a container", async ({ page }) => {
+  await page.goto("/zippy/");
+
+  await page.getByRole("button", { name: "Download all" }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Save ⁨zippy.zip⁩" }).click();
+  const download = await downloadPromise;
+
+  expect(download.suggestedFilename()).toBe("zippy.zip");
+
+  // get content of downloaded file
+  const zipPath = path.join(
+    "e2e",
+    "test-artifacts",
+    download.suggestedFilename(),
+  );
+  await download.saveAs(zipPath);
+  const file = await readFile(zipPath);
+
+  // verify that the zip contains the files from the zippy/ container
+  const downloadedZip = await new Promise<Unzipped>((resolve, reject) => {
+    unzip(file as unknown as Parameters<typeof unzip>[0], {}, (err, data) => {
+      if (err) {
+        reject(err);
+      }
+      resolve(data);
+    });
+  });
+
+  const expectedPaths = [
+    "meta.json",
+    "zippy/root.txt",
+    "zippy/root.txt.meta",
+    "zippy/foo/",
+    "zippy/foo/.meta",
+    "zippy/foo/book.ttl",
+    "zippy/foo/book.ttl.meta",
+  ];
+  const actualPaths = Object.keys(downloadedZip);
+  expect(actualPaths).toEqual(expect.arrayContaining(expectedPaths));
+  expect(expectedPaths).toEqual(expect.arrayContaining(actualPaths));
+  expect(downloadedZip["zippy/root.txt"]).toEqual(
+    strToU8("Hello from the root!"),
+  );
+  expect(downloadedZip["zippy/foo/book.ttl"]).toEqual(
+    strToU8(
+      "<http://example.org/books/Huckleberry_Finn> <http://example.org/relation/author> <http://example.org/person/Mark_Twain> .",
+    ),
+  );
 });

@@ -58,7 +58,7 @@ export default defineConfig({
   testIgnore:
     process.env.MODE === "integrated"
       ? "standalone.spec.ts"
-      : ["server-ui.spec.ts", "zipping.spec.ts"],
+      : ["server-ui.spec.ts"],
 
   /* Configure projects for major browsers */
   projects: [
