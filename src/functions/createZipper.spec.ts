@@ -1,6 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
-import { createZipper, extractZip } from "./createZipper";
-import { ZipItem } from "../typings/zip";
+import { createZipper, extractZip, ZipItem } from "./createZipper";
 
 jest.mock("fflate", () => {
   const originalModule = jest.requireActual("fflate");
