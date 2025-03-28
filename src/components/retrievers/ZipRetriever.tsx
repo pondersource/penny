@@ -6,6 +6,7 @@ import { useL10n } from "../../hooks/l10n";
 import { downloadAsZip } from "../../functions/downloadAsZip";
 import { ZipDownloadModal } from "./ZipDownloadModal";
 import { toast } from "react-toastify";
+import { useSessionInfo } from "../../hooks/sessionInfo";
 
 interface Props {
   container: LoadedCachedDataset;
@@ -17,6 +18,7 @@ interface Props {
  */
 export const ZipRetriever: FC<Props> = (props) => {
   const l10n = useL10n();
+  const sessionInfo = useSessionInfo();
   const [discoveredItems, setDiscoveredItems] = useState<number>(0);
   const [downloadedItems, setDownloadedItems] = useState<number>(0);
   const [downloadedBytes, setDownloadedBytes] = useState<number>(0);
@@ -47,6 +49,7 @@ export const ZipRetriever: FC<Props> = (props) => {
 
     try {
       const zip = await downloadAsZip(props.container.data, {
+        currentWebId: sessionInfo?.webId,
         onItemDiscovered: (url) => {
           if (!isContainer(url)) {
             setDiscoveredItems((prev) => prev + 1);

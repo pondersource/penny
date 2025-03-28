@@ -7,6 +7,7 @@ import {
   isContainer,
   SolidDataset,
   UrlString,
+  WebId,
   WithResourceInfo,
 } from "@inrupt/solid-client";
 import { createZipper } from "../libraries/zip";
@@ -20,6 +21,29 @@ type DownloadAsZipOptions = {
   onItemDownloadError?: (url: UrlString, error: unknown) => void;
   // can be used to stop the zip download and immediately throw an error instead
   abortSignal?: AbortSignal;
+  currentWebId?: WebId;
+};
+
+type ZipEntryResource = {
+  type: "resource";
+  url: UrlString;
+  linkedResources: Record<UrlString | string, UrlString[]>;
+};
+type ZipEntryContainer = {
+  // TODO: Should Containers also be added as individual Resources to the zip?
+  //       Since people could add Triples to them.
+  type: "container";
+  url: UrlString;
+  children: UrlString[];
+  linkedResources: Record<UrlString | string, UrlString[]>;
+};
+type ZipEntry = ZipEntryResource | ZipEntryContainer;
+
+type ZipIndex = {
+  pennyContainerZipVersion: "1.0.0";
+  rootUrl: UrlString;
+  resources: ZipEntry[];
+  downloadedBy?: WebId;
 };
 
 export async function downloadAsZip(
@@ -30,7 +54,7 @@ export async function downloadAsZip(
   const zipper = createZipper();
 
   const allResources: string[] = [];
-  await recursiveDiscover(dataset, {
+  const resourceList = await recursiveDiscover(dataset, {
     onDiscovery: (url) => {
       allResources.push(url);
       options.onItemDiscovered?.(url);
@@ -39,13 +63,30 @@ export async function downloadAsZip(
     abortSignal: options.abortSignal,
     root: root,
   });
+  const zipIndex: ZipIndex = {
+    pennyContainerZipVersion: "1.0.0",
+    rootUrl: root,
+    resources: resourceList,
+    downloadedBy: options.currentWebId,
+  };
+  zipper.addFile(
+    [],
+    "meta.json",
+    Uint8Array.from(
+      JSON.stringify(zipIndex)
+        .split("")
+        .map((c) => c.charCodeAt(0)),
+    ),
+  );
 
   options.abortSignal?.throwIfAborted();
 
   const tasks = allResources.map((url) => {
     return async () => {
       try {
-        const relativePath = url.substring(root.length);
+        const relativePath = url.substring(
+          root.substring(0, root.length - 1).lastIndexOf("/"),
+        );
         const segments = relativePath.split("/").filter((s) => s !== "");
         if (relativePath.endsWith("/")) {
           zipper.addFolder(segments);
@@ -53,12 +94,9 @@ export async function downloadAsZip(
           const fileResponse = await fetch(url, {
             signal: options.abortSignal,
           });
-          if (fileResponse.status === 404) {
-            // do nothing on missing link files; potentially catches other errors by accident
-            return;
-          } else if (!fileResponse.ok) {
+          if (!fileResponse.ok) {
             throw new Error(
-              `Could not fetch ${url}: ${await fileResponse.text()}`,
+              `Could not fetch [${url}]: [${await fileResponse.text()}]`,
             );
           }
           const content = new Uint8Array(await fileResponse.arrayBuffer());
@@ -97,53 +135,68 @@ type RecursiveDiscoverOptions = {
 async function recursiveDiscover(
   dataset: SolidDataset & WithResourceInfo,
   options: RecursiveDiscoverOptions,
-) {
+): Promise<ZipEntry[]> {
   const containedResourceUrls = getContainedChildrenUrls(dataset);
   const abortableFetch = createAbortableFetch(options.abortSignal);
   const fetchOptions = { fetch: abortableFetch };
 
-  for (const resourceUrl of containedResourceUrls) {
-    try {
-      const resourceInfo = await getResourceInfo(resourceUrl, fetchOptions);
-      options.onDiscovery(resourceUrl);
+  const resources: ZipEntry[] = (
+    await Promise.all(
+      containedResourceUrls.map(async (resourceUrl) => {
+        try {
+          const resourceInfo = await getResourceInfo(resourceUrl, fetchOptions);
+          options.onDiscovery(resourceUrl);
 
-      for (const [linkType, targets] of Object.entries(
-        getLinkedResourceUrlAll(resourceInfo),
-      )) {
-        const containedLinkedResourceUrls = targets.filter((target) =>
-          target.startsWith(options.root),
-        );
-        for (const linkedResourceUrl of containedLinkedResourceUrls) {
-          if (linkType === "acl") {
-            // Under WAC, a Resource can point to ACL files that do not exist
-            const aclResponse = await abortableFetch(linkedResourceUrl, {
-              method: "HEAD",
-            });
-            if (aclResponse.status === 404) {
-              continue;
-            }
+          const linkedResourceUrls = getLinkedResourceUrlAll(resourceInfo);
+          const linkedResources = await getZipEntriesFromLinkedResourceUrls(
+            linkedResourceUrls,
+            abortableFetch,
+            options,
+          );
+
+          if (isContainer(resourceUrl)) {
+            const containedDataset = await getSolidDataset(
+              resourceUrl,
+              fetchOptions,
+            );
+            const containedEntries = await recursiveDiscover(
+              containedDataset,
+              options,
+            );
+            return [...linkedResources, ...containedEntries];
+          } else {
+            return [
+              ...linkedResources,
+              {
+                type: "resource",
+                url: resourceUrl,
+                linkedResources: linkedResourceUrls,
+              } as ZipEntryResource,
+            ];
           }
-          options.onDiscovery(linkedResourceUrl);
+        } catch (e) {
+          options.onError?.(resourceUrl, e);
+          return [];
         }
-      }
-
-      if (isContainer(resourceUrl)) {
-        const containedDataset = await getSolidDataset(
-          resourceUrl,
-          fetchOptions,
-        );
-        await recursiveDiscover(containedDataset, options);
-      }
-    } catch (e) {
-      options.onError?.(resourceUrl, e);
-    }
-  }
+      }),
+    )
+  ).flat();
+  return [
+    {
+      type: "container",
+      url: getSourceUrl(dataset),
+      children: containedResourceUrls,
+      linkedResources: {},
+    } as ZipEntryContainer,
+    ...resources,
+  ];
 }
 
 // add the abort signal to the solid-client fetch options
 const createAbortableFetch: (signal?: AbortSignal) => typeof fetch =
-  (signal) => (input, init) =>
-    fetch(input, { ...init, signal });
+  (signal) => (input, init) => {
+    return fetch(input, { ...init, signal });
+  };
 
 type Task<T> = () => Promise<T>;
 
@@ -173,3 +226,69 @@ const executor = async <T>(getTask: () => Task<T> | undefined) => {
     task = getTask();
   }
 };
+
+async function getZipEntriesFromLinkedResourceUrls(
+  linkedResourceUrls: Record<UrlString | string, UrlString[]>,
+  abortableFetch: typeof fetch,
+  options: RecursiveDiscoverOptions,
+): Promise<ZipEntry[]> {
+  const { acl: aclUrls, ...otherLinkedResourceUrls } = linkedResourceUrls;
+  const aclZipEntries = aclUrls
+    ? await getAclZipEntries(
+        // TODO: storage.inrupt.com has ACP files at a different URL. Should we try fetching those too?
+        //       How about the Resources referenced in there? In other words, would people want to
+        //       be able to reproduce the full access control settings from their download?
+        linkedResourceUrls.acl.filter((url) => url.startsWith(options.root)),
+        abortableFetch,
+        options,
+      )
+    : [];
+
+  const otherLinkedResourceEntries = Object.values(otherLinkedResourceUrls)
+    .map((targets) => {
+      const containedLinkedResourceUrls = targets.filter((target) =>
+        target.startsWith(options.root),
+      );
+      return containedLinkedResourceUrls.map((linkedResourceUrl) => {
+        options.onDiscovery(linkedResourceUrl);
+        return {
+          type: "resource",
+          url: linkedResourceUrl,
+          // TODO: Check assumption that linked Resources don't have their own linked Resources
+          linkedResources: {},
+        } as ZipEntryResource;
+      });
+    })
+    .flat();
+
+  return aclZipEntries.concat(otherLinkedResourceEntries);
+}
+
+async function getAclZipEntries(
+  aclUrls: UrlString[],
+  abortableFetch: typeof fetch,
+  options: RecursiveDiscoverOptions,
+): Promise<ZipEntry[]> {
+  return (
+    await Promise.all(
+      aclUrls.map(async (linkedResourceUrl) => {
+        // Under WAC, a Resource can point to ACL files that do not exist
+        const aclResponse = await abortableFetch(linkedResourceUrl, {
+          method: "HEAD",
+        });
+        if (aclResponse.status === 404) {
+          return null;
+        }
+        options.onDiscovery(linkedResourceUrl);
+        return {
+          type: "resource",
+          url: linkedResourceUrl,
+          // TODO: Check assumption that linked Resources don't have their own linked Resources
+          linkedResources: {},
+        } as ZipEntryResource;
+      }),
+    )
+  )
+    .filter((linkedResource) => linkedResource !== null)
+    .flat();
+}
