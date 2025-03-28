@@ -45,7 +45,7 @@ e2e_test_standalone:
   dependencies:
     - build
   script:
-    - MODE="standalone" npx playwright test
+    - npm run e2e:standalone
   artifacts:
     paths:
       - playwright-report/index.html
@@ -61,7 +61,7 @@ e2e_test_integrated:
   dependencies:
     - build_integrated
   script:
-    - MODE="integrated" npx playwright test
+    - npm run e2e:server-ui
   artifacts:
     paths:
       - playwright-report/index.html

@@ -10,6 +10,10 @@
     "build:server-ui": "zx scripts/build_server_ui.mjs",
     "build:standalone": "zx scripts/build_standalone.mjs",
     "start": "next start",
+    "start:server-ui": "npx --package=@solid/community-server@6.0.0 community-solid-server --config ./e2e/community-solid-server/config.json --rootFilePath ./e2e/community-solid-server/mock-pod",
+    "start:standalone": "npx serve --listen=3000 out",
+    "e2e:server-ui": "MODE=integrated npx playwright test",
+    "e2e:standalone": "MODE=standalone npx playwright test",
     "test": "next lint && jest",
     "prepare": "husky install"
   },
