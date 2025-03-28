@@ -10,7 +10,7 @@ import {
   WebId,
   WithResourceInfo,
 } from "@inrupt/solid-client";
-import { createZipper } from "../libraries/zip";
+import { createZipper } from "./createZipper";
 import { fetch } from "@inrupt/solid-client-authn-browser";
 import { getContainedChildrenUrls } from "./getContainedChildrenUrls";
 

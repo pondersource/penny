@@ -1,5 +1,5 @@
-import { describe, it } from "@jest/globals";
-import { createZipper, extractZip } from "./zip";
+import { describe, it, expect } from "@jest/globals";
+import { createZipper, extractZip } from "./createZipper";
 import { ZipItem } from "../typings/zip";
 
 jest.mock("fflate", () => {
@@ -96,7 +96,7 @@ describe("zip", () => {
     );
   });
 
-  it("zipping and unzipping produces the original data", async () => {
+  it("produces the original data when zipping and unzipping", async () => {
     const zipper = createZipper();
     zipper.addFile([], "root.txt", new Uint8Array([12, 34]));
     zipper.addFolder(["test"]);
