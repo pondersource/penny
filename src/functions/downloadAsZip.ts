@@ -10,7 +10,6 @@ import {
   WebId,
   WithResourceInfo,
 } from "@inrupt/solid-client";
-import { createZipper } from "./createZipper";
 import { fetch } from "@inrupt/solid-client-authn-browser";
 import { getContainedChildrenUrls } from "./getContainedChildrenUrls";
 
@@ -51,6 +50,8 @@ export async function downloadAsZip(
   options: DownloadAsZipOptions,
 ) {
   const root = getSourceUrl(dataset);
+  // Dynamic import to ensure the zip library is only loaded when needed
+  const { createZipper } = await import("./createZipper");
   const zipper = createZipper();
 
   const allResources: string[] = [];
