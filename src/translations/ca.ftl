@@ -93,6 +93,18 @@ resource-add-name-submit = Guardar
 resource-add-toast-success = Recurs creat.
 resource-add-toast-success-view-button = Veure.
 
+container-download-zip-label = Baixar tot
+container-download-zip-tooltip = Baixa tots els Recursos accessibles d'aquest Contenidor
+container-download-zip-modal-progress-discovering = Buscant Recursos ({ $discoveredItems } trobats…)
+container-download-zip-modal-progress-zipping = Baixant Recursos ({ $downloadedItems } de { $total })
+container-download-zip-modal-save-label = Guardar { $containerName }
+container-download-zip-modal-heading = Baixant {$containerName}
+container-download-zip-modal-skipped-heading = Ignorats ({ $count })
+container-download-zip-modal-skipped-reason-inaccessible = No tens access
+container-download-zip-modal-skipped-reason-not-found = No s'ha trobat
+container-download-zip-modal-close = Tancar
+container-download-zip-toast-error-unknown = La descàrrega de {$containerName} ha fallat.
+
 file-add-toast-success = {$fileCount ->
   [one] Fitxer pujat.
   *[other] {$fileCount} fitxers pujats.
