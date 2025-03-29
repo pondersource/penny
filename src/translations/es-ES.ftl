@@ -90,6 +90,19 @@ resource-add-name-input =
 resource-add-name-submit = Guardar
 resource-add-toast-success = Recurso creado.
 resource-add-toast-success-view-button = Ver.
+
+container-download-zip-label = Descargar todo
+container-download-zip-tooltip = Descarga todos los Recursos accesibles en este Contenedor
+container-download-zip-modal-progress-discovering = Buscando Recursos ({ $discoveredItems } encontrados…)
+container-download-zip-modal-progress-zipping = Descargando Recursos ({ $downloadedItems } de { $total })
+container-download-zip-modal-save-label = Guardar { $containerName }
+container-download-zip-modal-heading = Descargando {$containerName}
+container-download-zip-modal-skipped-heading = Ignorados ({ $count })
+container-download-zip-modal-skipped-reason-inaccessible = No tienes acceso
+container-download-zip-modal-skipped-reason-not-found = No se ha encontrado
+container-download-zip-modal-close = Cerrar
+container-download-zip-toast-error-unknown = Algo ha ido mal descargando {$containerName}.
+
 file-add-toast-success =
     { $fileCount ->
         [one] Archivo subido.
