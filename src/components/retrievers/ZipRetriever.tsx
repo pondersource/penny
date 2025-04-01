@@ -86,7 +86,7 @@ export const ZipRetriever: FC<Props> = (props) => {
         reset();
       } else {
         toast(
-          l10n.getString("container-download-zip-toast-error-unkown", {
+          l10n.getString("container-download-toast-error-unkown", {
             containerName,
           }),
           { type: "error" },
@@ -118,14 +118,14 @@ export const ZipRetriever: FC<Props> = (props) => {
     <>
       <button
         className="flex items-center rounded p-2 text-gray-700 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-gray-700"
-        title={l10n.getString("container-download-zip-tooltip")}
+        title={l10n.getString("container-download-tooltip")}
         onClick={(e) => {
           e.preventDefault();
           download();
         }}
       >
         <MdDownload
-          aria-label={l10n.getString("container-download-zip-label")}
+          aria-label={l10n.getString("container-download-label")}
           className="text-2xl"
         />
       </button>

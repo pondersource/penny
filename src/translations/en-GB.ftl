@@ -94,17 +94,17 @@ resource-add-name-submit = Save
 resource-add-toast-success = Resource created.
 resource-add-toast-success-view-button = View.
 
-container-download-zip-label = Download all
-container-download-zip-tooltip = Download all accessible Resources in this Container
-container-download-zip-modal-progress-discovering = Discovering contained Resources ({ $discoveredItems } so far…)
-container-download-zip-modal-progress-zipping = Downloading Resources ({ $downloadedItems } of { $total })
-container-download-zip-modal-save-label = Save { $containerName }
-container-download-zip-modal-heading = Downloading {$containerName}
-container-download-zip-modal-skipped-heading = Skipped ({ $count })
-container-download-zip-modal-skipped-reason-inaccessible = No access
-container-download-zip-modal-skipped-reason-not-found = Not found
-container-download-zip-modal-close = Close
-container-download-zip-toast-error-unknown = Something went wrong downloading {$containerName}.
+container-download-label = Download all
+container-download-tooltip = Download all accessible Resources in this Container
+container-download-modal-progress-discovering = Discovering contained Resources ({ $discoveredItems } so far…)
+container-download-modal-progress-zipping = Downloading Resources ({ $downloadedItems } of { $total })
+container-download-modal-save-label = Save { $containerName }
+container-download-modal-heading = Downloading {$containerName}
+container-download-modal-skipped-heading = Skipped ({ $count })
+container-download-modal-skipped-reason-inaccessible = No access
+container-download-modal-skipped-reason-not-found = Not found
+container-download-modal-close = Close
+container-download-toast-error-unknown = Something went wrong downloading {$containerName}.
 
 file-add-toast-success = {$fileCount ->
   [one] File uploaded.

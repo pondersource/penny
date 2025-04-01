@@ -91,17 +91,17 @@ resource-add-name-submit = Opslaan
 resource-add-toast-success = Resource aangemaakt.
 resource-add-toast-success-view-button = Bekijken.
 
-container-download-zip-label = Alles downloaden
-container-download-zip-tooltip = Download alle toegangelijke Resources in deze Container
-container-download-zip-modal-progress-discovering = Resources aan het verzamelen (tot nu toe { $discoveredItems }…)
-container-download-zip-modal-progress-zipping = Resources aan het downloaden ({ $downloadedItems } van { $total })
-container-download-zip-modal-save-label = { $containerName } opslaan
-container-download-zip-modal-heading = {$containerName} aan het downloaden
-container-download-zip-modal-skipped-heading = Overgeslagen ({ $count })
-container-download-zip-modal-skipped-reason-inaccessible = Geen toegang
-container-download-zip-modal-skipped-reason-not-found = Niet gevonden
-container-download-zip-modal-close = Sluiten
-container-download-zip-toast-error-unknown = Er is iets misgegaan bij het downloaden van { $containerName }.
+container-download-label = Alles downloaden
+container-download-tooltip = Download alle toegangelijke Resources in deze Container
+container-download-modal-progress-discovering = Resources aan het verzamelen (tot nu toe { $discoveredItems }…)
+container-download-modal-progress-zipping = Resources aan het downloaden ({ $downloadedItems } van { $total })
+container-download-modal-save-label = { $containerName } opslaan
+container-download-modal-heading = {$containerName} aan het downloaden
+container-download-modal-skipped-heading = Overgeslagen ({ $count })
+container-download-modal-skipped-reason-inaccessible = Geen toegang
+container-download-modal-skipped-reason-not-found = Niet gevonden
+container-download-modal-close = Sluiten
+container-download-toast-error-unknown = Er is iets misgegaan bij het downloaden van { $containerName }.
 
 file-add-toast-success = {$fileCount ->
   [one] Bestand geüpload.

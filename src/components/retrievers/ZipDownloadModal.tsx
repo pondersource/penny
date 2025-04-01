@@ -26,7 +26,7 @@ export const ZipDownloadModal = (props: Props) => {
     <Modal
       isOpen={props.isOpen}
       onRequestClose={props.onCancel}
-      contentLabel={l10n.getString("container-download-zip-modal-heading", {
+      contentLabel={l10n.getString("container-download-modal-heading", {
         containerName: containerName,
       })}
       overlayClassName={{
@@ -43,12 +43,12 @@ export const ZipDownloadModal = (props: Props) => {
       <div className="-mr-4 -mt-4 flex flex-row-reverse md:-mr-8 md:-mt-8">
         <button onClick={props.onCancel}>
           <MdClose
-            aria-label={l10n.getString("container-download-zip-modal-close")}
+            aria-label={l10n.getString("container-download-modal-close")}
           />
         </button>
       </div>
       <h2 className="pb-2 text-2xl">
-        {l10n.getString("container-download-zip-modal-heading", {
+        {l10n.getString("container-download-modal-heading", {
           containerName: containerName,
         })}
       </h2>
@@ -63,7 +63,7 @@ export const ZipDownloadModal = (props: Props) => {
               download={containerName + ".zip"}
             >
               <MdDownload className="text-9xl" aria-hidden />
-              {l10n.getString("container-download-zip-modal-save-label", {
+              {l10n.getString("container-download-modal-save-label", {
                 containerName: containerName + ".zip",
               })}
             </a>
@@ -72,7 +72,7 @@ export const ZipDownloadModal = (props: Props) => {
           <>
             <ProgressBar
               label={l10n.getString(
-                "container-download-zip-modal-progress-discovering",
+                "container-download-modal-progress-discovering",
                 { discoveredItems: props.discoveredItems },
               )}
             />
@@ -81,7 +81,7 @@ export const ZipDownloadModal = (props: Props) => {
           <>
             <ProgressBar
               label={l10n.getString(
-                "container-download-zip-modal-progress-zipping",
+                "container-download-modal-progress-zipping",
                 {
                   downloadedItems: props.downloadedItems,
                   total: props.discoveredItems,
@@ -96,7 +96,7 @@ export const ZipDownloadModal = (props: Props) => {
         {props.failedDownloads.length > 0 && (
           <details className="p-2">
             <summary tabIndex={0} className="-ml-2 mb-1 rounded p-2 text-xl">
-              {l10n.getString("container-download-zip-modal-skipped-heading", {
+              {l10n.getString("container-download-modal-skipped-heading", {
                 count: props.failedDownloads.length,
               })}
             </summary>
@@ -105,11 +105,11 @@ export const ZipDownloadModal = (props: Props) => {
                 const reason =
                   error?.statusCode === 404
                     ? l10n.getString(
-                        "container-download-zip-modal-skipped-reason-not-found",
+                        "container-download-modal-skipped-reason-not-found",
                       )
                     : error?.statusCode === 403
                     ? l10n.getString(
-                        "container-download-zip-modal-skipped-reason-inaccessible",
+                        "container-download-modal-skipped-reason-inaccessible",
                       )
                     : null;
                 return (
