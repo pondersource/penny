@@ -1,6 +1,7 @@
 /* eslint-env node */
 /** @type {import('next').NextConfig} */
 module.exports = {
+  output: "export",
   trailingSlash: true,
   reactStrictMode: true,
   productionBrowserSourceMaps: true,

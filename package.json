@@ -6,7 +6,7 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "next dev",
-    "build": "next build && next export",
+    "build": "next build",
     "build:server-ui": "zx scripts/build_server_ui.mjs",
     "build:standalone": "zx scripts/build_standalone.mjs",
     "start": "next start",
