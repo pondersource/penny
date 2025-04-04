@@ -29,7 +29,7 @@
     "react": "19.1.0",
     "react-aria": "^3.38.1",
     "react-dom": "19.1.0",
-    "react-dropzone": "^14.2.3",
+    "react-dropzone": "^14.3.8",
     "react-icons": "^4.11.0",
     "react-modal": "^3.16.3",
     "react-stately": "^3.36.1",
