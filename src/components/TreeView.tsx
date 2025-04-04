@@ -160,6 +160,9 @@ type TreeViewResourceProps = {
 
 const TreeViewResource = (props: TreeViewResourceProps) => {
   const focusManager = useFocusManager();
+  if (!focusManager) {
+    throw new Error("<TreeViewResource> is not within a <FocusScope>");
+  }
   const onKeyDown: KeyboardEventHandler = (e) => {
     switch (e.key) {
       case "Tab":
@@ -237,6 +240,10 @@ type TreeViewContainerProps = {
 
 const TreeViewContainer = (props: TreeViewContainerProps) => {
   const focusManager = useFocusManager();
+
+  if (!focusManager) {
+    throw new Error("<TreeViewContainer> is not within a <FocusScope>");
+  }
 
   const onKeyDown: KeyboardEventHandler = (e) => {
     switch (e.key) {
