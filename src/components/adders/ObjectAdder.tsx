@@ -11,7 +11,13 @@ import {
   ThingPersisted,
   UrlString,
 } from "@inrupt/solid-client";
-import React, { FC, FormEventHandler, ReactNode, useState } from "react";
+import React, {
+  FC,
+  FormEventHandler,
+  ReactNode,
+  useState,
+  type JSX,
+} from "react";
 import {
   MdAdd,
   MdCheck,

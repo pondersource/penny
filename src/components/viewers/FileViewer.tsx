@@ -1,4 +1,4 @@
-import React, { FC, MouseEventHandler, useState } from "react";
+import React, { FC, MouseEventHandler, useState, type JSX } from "react";
 import { MdFileDownload } from "react-icons/md";
 import {
   deleteFile,
