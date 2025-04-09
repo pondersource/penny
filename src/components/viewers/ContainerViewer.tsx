@@ -43,7 +43,7 @@ export const ContainerViewer: FC<Props> = (props) => {
     containedResources.length === 0 ? (
       <LoggedOut>
         <div className="rounded bg-yellow-200 p-5">
-          {l10n.getString("container-empty")}
+          {l10n.getString("container-empty-warning")}
         </div>
       </LoggedOut>
     ) : null;
