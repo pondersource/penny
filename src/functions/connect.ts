@@ -24,6 +24,20 @@ export async function connect(issuer: string) {
 }
 
 export function getClientIdFor(issuer: string): string | null {
+  if (typeof process.env.NEXT_PUBLIC_APP_URL === "string") {
+    const idpsThatErrorWithoutContentTypeHeaderForClientIdDocument = [
+      "https://login.inrupt.com",
+    ];
+    if (
+      !idpsThatErrorWithoutContentTypeHeaderForClientIdDocument.includes(
+        issuer.endsWith("/") ? issuer.substring(0, issuer.length - 1) : issuer,
+      )
+    ) {
+      const clientIdUrl = new URL(process.env.NEXT_PUBLIC_APP_URL);
+      clientIdUrl.pathname = "/clientid.json";
+      return clientIdUrl.href;
+    }
+  }
   if (
     typeof process.env.NEXT_PUBLIC_CLIENT_ID !== "string" ||
     process.env.NEXT_PUBLIC_CLIENT_ID.length === 0

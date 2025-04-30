@@ -29,6 +29,23 @@ process.on("SIGINT", async () => {
 let exitCode = 0;
 let error = "";
 
+// Create a client ID
+if (process.env.NEXT_PUBLIC_APP_URL) {
+  const clientIdUrl = new URL(process.env.NEXT_PUBLIC_APP_URL);
+  clientIdUrl.pathname = "/clientid.json";
+  const clientId = {
+    "@context": "https://www.w3.org/ns/solid/oidc-context.jsonld",
+    client_id: clientIdUrl.href,
+    redirect_uris: [clientIdUrl.origin, clientIdUrl.origin + "/"],
+    client_name: "Penny",
+    token_endpoint_auth_method: "none",
+    grant_types: ["refresh_token", "authorization_code"],
+    response_types: ["code"],
+    scope: "openid webid offline_access",
+  };
+  await fs.writeJSON("public/clientid.json", clientId, { spaces: 2 });
+}
+
 try {
   await $`npm run build`;
 } catch (processOutput) {
