@@ -302,6 +302,7 @@ export const ConnectForm: FC = (props) => {
           <option value="https://pods.solidcommunity.au" />
           <option value="https://idp.use.id" />
           <option value="https://datapod.igrant.io" />
+          <option value="https://pods.solidcommunity.au" />
           {typeof integratedIssuer === "string" && (
             <option value={integratedIssuer} />
           )}
