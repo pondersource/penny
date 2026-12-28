@@ -33,6 +33,10 @@ other storages have none of those.
 Use Node.js 20 and `npm ci`.
 
 - `npm test`
-- `npm run build:standalone`, then `npm run e2e:standalone`
+- `npm run build:standalone`, then `npm run e2e:standalone`.
+  `standalone-pod.spec.ts` answers for the Pod itself. `standalone.spec.ts`
+  reads a Pod on solidcommunity.net, so it is not part of the GitHub workflow.
 - `npm run build:server-ui`, then `npm run e2e:server-ui`. This one starts a
   Solid server.
+
+Penny does not use rs.js, so it has no stand-in for it like our other forks.
