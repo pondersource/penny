@@ -57,7 +57,7 @@ export default defineConfig({
   },
   testIgnore:
     process.env.MODE === "integrated"
-      ? "standalone.spec.ts"
+      ? ["standalone.spec.ts", "standalone-pod.spec.ts"]
       : ["server-ui.spec.ts"],
 
   /* Configure projects for major browsers */
